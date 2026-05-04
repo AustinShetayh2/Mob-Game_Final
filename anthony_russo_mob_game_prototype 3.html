@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Betrayal: Anthony Russo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #0f1010;
+      color: #e8e0d0;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    #gameWrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background:
+        radial-gradient(circle at 50% 40%, rgba(90,20,20,.35), transparent 30%),
+        linear-gradient(135deg, #171a18 0%, #27251d 45%, #101010 100%);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .panel {
+      position: absolute;
+      background: rgba(12, 12, 12, .78);
+      border: 2px solid rgba(120, 36, 28, .8);
+      box-shadow: 0 0 18px rgba(0,0,0,.7);
+      border-radius: 14px;
+      padding: 14px 16px;
+      backdrop-filter: blur(4px);
+    }
+    #hud {
+      top: 14px;
+      left: 14px;
+      min-width: 280px;
+      line-height: 1.5;
+      font-size: 15px;
+    }
+    .bar {
+      height: 12px;
+      background: #282828;
+      border: 1px solid #4d4d4d;
+      border-radius: 999px;
+      margin: 5px 0 8px;
+      overflow: hidden;
+    }
+    .fill { height: 100%; width: 100%; transition: width .2s ease; }
+    #hpFill { background: linear-gradient(90deg, #7e1717, #cc3b32); }
+    #xpFill { background: linear-gradient(90deg, #5d6b38, #b3ba72); }
+    #objective {
+      top: 14px;
+      right: 14px;
+      max-width: 390px;
+      font-size: 15px;
+    }
+    #dialogue {
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(780px, calc(100vw - 32px));
+      min-height: 100px;
+      display: none;
+    }
+    #dialogue h3 { margin: 0 0 8px; color: #d7c182; }
+    #dialogue p { margin: 0; font-size: 17px; line-height: 1.35; }
+    #startScreen, #gameOverScreen, #winScreen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5,5,5,.82);
+      z-index: 10;
+      text-align: center;
+      padding: 28px;
+    }
+    .card {
+      width: min(760px, 92vw);
+      background: rgba(20, 19, 17, .94);
+      border: 2px solid #7b241d;
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: 0 0 35px rgba(0,0,0,.85);
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(34px, 6vw, 66px);
+      letter-spacing: 1px;
+      color: #d9c38d;
+      text-shadow: 0 0 16px rgba(122, 28, 24, .75);
+    }
+    h2 { color: #d9c38d; }
+    button {
+      margin-top: 18px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 999px;
+      background: #7b241d;
+      color: #fff2dd;
+      font-weight: bold;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(0,0,0,.45);
+    }
+    button:hover { filter: brightness(1.15); }
+    .controls {
+      margin-top: 14px;
+      font-size: 15px;
+      color: #c7bead;
+      line-height: 1.6;
+    }
+    #audioHint {
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      opacity: .72;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div id="gameWrap">
+    <canvas id="game"></canvas>
+
+    <div id="hud" class="panel">
+      <strong>Anthony Russo</strong><br />
+      Health
+      <div class="bar"><div id="hpFill" class="fill"></div></div>
+      XP / Next Weapon
+      <div class="bar"><div id="xpFill" class="fill"></div></div>
+      <div id="stats"></div>
+    </div>
+
+    <div id="objective" class="panel">
+      <strong>Objective:</strong>
+      <div id="objectiveText">Survive the streets, earn reputation, and uncover who betrayed your father.</div>
+    </div>
+
+    <div id="dialogue" class="panel">
+      <h3 id="speaker">Anthony</h3>
+      <p id="line">The family took my father. Tonight, I start taking answers back.</p>
+    </div>
+
+    <div id="startScreen">
+      <div class="card">
+        <h1>Family Betrayal</h1>
+        <h2>Anthony Russo’s Rise</h2>
+        <p>
+          A dark, eerie RPG-style wave survival prototype. Anthony Russo fights through mob soldiers,
+          gains experience, unlocks stronger weapons, and faces bosses who know the truth about his missing father.
+        </p>
+        <div class="controls">
+          Move: <strong>WASD</strong> or <strong>Arrow Keys</strong><br />
+          Aim: <strong>Mouse</strong> &nbsp; | &nbsp; Shoot: <strong>Click</strong><br />
+          Pause dialogue faster: <strong>Space</strong>
+        </div>
+        <button onclick="startGame()">Start Mission</button>
+      </div>
+    </div>
+
+    <div id="gameOverScreen" style="display:none;">
+      <div class="card">
+        <h1>Mission Failed</h1>
+        <p>The streets swallowed Anthony before he could learn the truth.</p>
+        <button onclick="restartGame()">Try Again</button>
+      </div>
+    </div>
+
+    <div id="winScreen" style="display:none;">
+      <div class="card">
+        <h1>Truth Revealed</h1>
+        <p>
+          Anthony defeats the traitor capo and discovers his father was framed from inside the family.
+          The city is still dangerous, but now Anthony has a name, a motive, and a reason to keep climbing.
+        </p>
+        <button onclick="restartGame()">Play Again</button>
+      </div>
+    </div>
+
+    <div id="audioHint">Best with sound on.</div>
+  </div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const hpFill = document.getElementById('hpFill');
+const xpFill = document.getElementById('xpFill');
+const stats = document.getElementById('stats');
+const dialogue = document.getElementById('dialogue');
+const speaker = document.getElementById('speaker');
+const line = document.getElementById('line');
+const objectiveText = document.getElementById('objectiveText');
+
+let W, H, running = false, gameWon = false;
+let keys = {}, mouse = { x: 0, y: 0, down: false };
+let enemies = [], bullets = [], particles = [], buildings = [];
+let lastShot = 0, waveTimer = 0, dialogueTimer = 0;
+let audioCtx, musicOsc, musicGain, heartbeatTimer = 0;
+
+const player = {
+  x: 420, y: 320, r: 16,
+  speed: 3.4, hp: 100, maxHp: 100,
+  xp: 0, level: 1, wave: 1, kills: 0,
+  weapon: 'Rusty Pistol', damage: 24, fireRate: 420, bulletSpeed: 9,
+  frame: 0
+};
+
+function drawAnthonySprite(x, y, angle){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,.45)';
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 18, 8, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Coat / body
+  ctx.fillStyle = '#24211d';
+  ctx.beginPath();
+  ctx.roundRect(-11, -13, 22, 29, 6);
+  ctx.fill();
+
+  // Shirt
+  ctx.fillStyle = '#c8b78a';
+  ctx.beginPath();
+  ctx.moveTo(-5, -10);
+  ctx.lineTo(5, -10);
+  ctx.lineTo(2, 7);
+  ctx.lineTo(-2, 7);
+  ctx.closePath();
+  ctx.fill();
+
+  // Head
+  ctx.fillStyle = '#b98963';
+  ctx.beginPath();
+  ctx.arc(0, -19, 8, 0, Math.PI*2);
+  ctx.fill();
+
+  // Hair
+  ctx.fillStyle = '#17120f';
+  ctx.beginPath();
+  ctx.arc(0, -22, 8, Math.PI, Math.PI*2);
+  ctx.fill();
+
+  // Face direction mark
+  ctx.fillStyle = '#111';
+  ctx.fillRect(4, -20, 2, 2);
+
+  // Arm + weapon
+  ctx.strokeStyle = '#b98963';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(8, -5);
+  ctx.lineTo(21, -3);
+  ctx.stroke();
+
+  ctx.fillStyle = '#1b1b1b';
+  ctx.fillRect(18, -7, 22, 7);
+  ctx.fillStyle = '#777';
+  ctx.fillRect(35, -6, 8, 5);
+
+  ctx.restore();
+}
+
+function drawMobSprite(e){
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  const angle = Math.atan2(player.y-e.y, player.x-e.x);
+  ctx.rotate(angle);
+
+  ctx.fillStyle = 'rgba(0,0,0,.45)';
+  ctx.beginPath();
+  ctx.ellipse(0, 12, e.r*1.05, e.r*.45, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Suit / body
+  ctx.fillStyle = e.boss ? '#471414' : '#30372a';
+  ctx.beginPath();
+  ctx.roundRect(-e.r*.58, -e.r*.55, e.r*1.16, e.r*1.45, 5);
+  ctx.fill();
+
+  // Tie
+  ctx.fillStyle = e.boss ? '#d7c182' : '#7b241d';
+  ctx.beginPath();
+  ctx.moveTo(-3, -e.r*.45);
+  ctx.lineTo(3, -e.r*.45);
+  ctx.lineTo(1, e.r*.28);
+  ctx.lineTo(-1, e.r*.28);
+  ctx.closePath();
+  ctx.fill();
+
+  // Head
+  ctx.fillStyle = '#b17b58';
+  ctx.beginPath();
+  ctx.arc(0, -e.r*.82, e.r*.42, 0, Math.PI*2);
+  ctx.fill();
+
+  // Hat
+  ctx.fillStyle = e.boss ? '#171010' : '#171714';
+  ctx.fillRect(-e.r*.5, -e.r*1.15, e.r, e.r*.22);
+  ctx.fillRect(-e.r*.28, -e.r*1.33, e.r*.56, e.r*.22);
+
+  // Weapon
+  ctx.strokeStyle = '#151515';
+  ctx.lineWidth = e.boss ? 6 : 4;
+  ctx.beginPath();
+  ctx.moveTo(e.r*.4, -e.r*.05);
+  ctx.lineTo(e.r*.95, -e.r*.02);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawStreetLamp(x, y, glow){
+  ctx.save();
+  ctx.strokeStyle = '#252525';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x, y-55);
+  ctx.lineTo(x+20, y-55);
+  ctx.stroke();
+  const g = ctx.createRadialGradient(x+25, y-52, 2, x+25, y-52, glow);
+  g.addColorStop(0, 'rgba(215,193,130,.28)');
+  g.addColorStop(1, 'rgba(215,193,130,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x+25, y-52, glow, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = '#d7c182';
+  ctx.beginPath();
+  ctx.arc(x+25, y-52, 5, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+const storyBeats = {
+  1: { s: 'Anthony Russo', l: 'The family took my father. Tonight, I start taking answers back.' },
+  2: { s: 'Soldier Joey Knuckles', l: 'Russo? Your old man should have stayed forgotten.' },
+  3: { s: 'Anthony Russo', l: 'Every name I cross off gets me closer to who sold him out.' },
+  4: { s: 'Capo Bellini', l: 'Your father trusted the wrong bloodline, kid.' },
+  5: { s: 'Anthony Russo', l: 'Then I guess blood is what this city understands.' }
+};
+
+function resize(){
+  W = canvas.width = innerWidth;
+  H = canvas.height = innerHeight;
+  makeBuildings();
+}
+addEventListener('resize', resize);
+resize();
+
+function makeBuildings(){
+  buildings = [];
+  const count = Math.max(12, Math.floor((W*H)/80000));
+  for(let i=0;i<count;i++){
+    buildings.push({
+      x: Math.random()*W,
+      y: Math.random()*H,
+      w: 70 + Math.random()*130,
+      h: 45 + Math.random()*110,
+      a: .17 + Math.random()*.14
+    });
+  }
+}
+
+function startAudio(){
+  if(audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  musicGain = audioCtx.createGain();
+  musicGain.gain.value = 0.035;
+  musicGain.connect(audioCtx.destination);
+  musicOsc = audioCtx.createOscillator();
+  musicOsc.type = 'sawtooth';
+  musicOsc.frequency.value = 82;
+  musicOsc.connect(musicGain);
+  musicOsc.start();
+}
+
+function sound(freq, dur=.08, type='square', vol=.08){
+  if(!audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.value = vol;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start();
+  g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
+  o.stop(audioCtx.currentTime + dur);
+}
+
+function startGame(){
+  const music = document.getElementById('bgMusic');
+  if(music){ music.volume = 0.5; music.play(); }
+  document.getElementById('startScreen').style.display = 'none';
+  startAudio();
+  reset();
+  running = true;
+  showDialogue(storyBeats[1]);
+  requestAnimationFrame(loop);
+}
+
+function restartGame(){
+  document.getElementById('gameOverScreen').style.display = 'none';
+  document.getElementById('winScreen').style.display = 'none';
+  reset(); running = true; gameWon = false;
+  showDialogue(storyBeats[1]);
+  requestAnimationFrame(loop);
+}
+
+function reset(){
+  player.x=W/2; player.y=H/2; player.hp=100; player.xp=0; player.level=1; player.wave=1; player.kills=0;
+  player.weapon='Rusty Pistol'; player.damage=24; player.fireRate=420; player.bulletSpeed=9;
+  enemies=[]; bullets=[]; particles=[]; lastShot=0; waveTimer=0;
+  spawnWave();
+}
+
+function showDialogue(beat){
+  if(!beat) return;
+  speaker.textContent = beat.s;
+  line.textContent = beat.l;
+  dialogue.style.display = 'block';
+  dialogueTimer = 3600;
+}
+
+function spawnWave(){
+  const base = 4 + player.wave * 2;
+  for(let i=0;i<base;i++) spawnEnemy(false);
+  if(player.wave === 3 || player.wave === 5) spawnEnemy(true);
+  objectiveText.textContent = player.wave < 5
+    ? `Wave ${player.wave}: clear the block and gain reputation.`
+    : 'Final Wave: defeat the traitor capo and expose the family betrayal.';
+  if(storyBeats[player.wave]) showDialogue(storyBeats[player.wave]);
+}
+
+function spawnEnemy(boss){
+  const edge = Math.floor(Math.random()*4);
+  let x = edge===0 ? -30 : edge===1 ? W+30 : Math.random()*W;
+  let y = edge===2 ? -30 : edge===3 ? H+30 : Math.random()*H;
+  enemies.push({
+    x, y,
+    r: boss ? 30 : 15,
+    hp: boss ? 260 + player.wave*45 : 45 + player.wave*12,
+    maxHp: boss ? 260 + player.wave*45 : 45 + player.wave*12,
+    speed: boss ? 1.25 : 1.3 + player.wave*.13,
+    damage: boss ? 18 : 7,
+    boss,
+    name: boss ? (player.wave === 5 ? 'Traitor Capo Bellini' : 'Underboss') : 'Mob Soldier'
+  });
+}
+
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if(e.code==='Space') dialogueTimer = 0; });
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+canvas.addEventListener('mousemove', e => { mouse.x=e.clientX; mouse.y=e.clientY; });
+canvas.addEventListener('mousedown', () => mouse.down = true);
+canvas.addEventListener('mouseup', () => mouse.down = false);
+
+function shoot(now){
+  if(now-lastShot < player.fireRate) return;
+  lastShot = now;
+  const a = Math.atan2(mouse.y-player.y, mouse.x-player.x);
+  bullets.push({ x: player.x, y: player.y, vx: Math.cos(a)*player.bulletSpeed, vy: Math.sin(a)*player.bulletSpeed, r: 5, damage: player.damage, life: 70 });
+  sound(170 + Math.random()*80, .07, 'square', .08);
+}
+
+function levelUp(){
+  while(player.xp >= 100){
+    player.xp -= 100;
+    player.level++;
+    player.maxHp += 12;
+    player.hp = Math.min(player.maxHp, player.hp + 34);
+    if(player.level === 2){ player.weapon='Tommy Gun'; player.damage=18; player.fireRate=130; player.bulletSpeed=10.5; }
+    if(player.level === 4){ player.weapon='Family Shotgun'; player.damage=42; player.fireRate=520; player.bulletSpeed=8.5; }
+    sound(440, .15, 'triangle', .12);
+    showDialogue({s:'Weapon Unlocked', l:`Anthony earned enough reputation to use the ${player.weapon}.`});
+  }
+}
+
+function update(dt, now){
+  let dx=0, dy=0;
+  if(keys.w||keys.arrowup) dy--;
+  if(keys.s||keys.arrowdown) dy++;
+  if(keys.a||keys.arrowleft) dx--;
+  if(keys.d||keys.arrowright) dx++;
+  const len = Math.hypot(dx,dy)||1;
+  player.x = Math.max(player.r, Math.min(W-player.r, player.x + dx/len*player.speed));
+  player.y = Math.max(player.r, Math.min(H-player.r, player.y + dy/len*player.speed));
+
+  if(mouse.down) {
+    if(player.weapon === 'Family Shotgun' && now-lastShot >= player.fireRate){
+      lastShot = now;
+      const base = Math.atan2(mouse.y-player.y, mouse.x-player.x);
+      for(let i=-2;i<=2;i++) bullets.push({x:player.x,y:player.y,vx:Math.cos(base+i*.16)*player.bulletSpeed,vy:Math.sin(base+i*.16)*player.bulletSpeed,r:5,damage:player.damage,life:45});
+      sound(120, .1, 'sawtooth', .12);
+    } else shoot(now);
+  }
+
+  bullets.forEach(b => { b.x+=b.vx; b.y+=b.vy; b.life--; });
+  bullets = bullets.filter(b => b.life>0 && b.x>-40 && b.y>-40 && b.x<W+40 && b.y<H+40);
+
+  enemies.forEach(e => {
+    const a = Math.atan2(player.y-e.y, player.x-e.x);
+    e.x += Math.cos(a)*e.speed;
+    e.y += Math.sin(a)*e.speed;
+    if(Math.hypot(player.x-e.x, player.y-e.y) < player.r+e.r){
+      player.hp -= e.damage * .035 * dt;
+      heartbeatTimer += dt;
+      if(heartbeatTimer > 25){ sound(55, .1, 'sine', .05); heartbeatTimer = 0; }
+    }
+  });
+
+  for(let bi=bullets.length-1; bi>=0; bi--){
+    for(let ei=enemies.length-1; ei>=0; ei--){
+      const b=bullets[bi], e=enemies[ei];
+      if(!b || !e) continue;
+      if(Math.hypot(b.x-e.x,b.y-e.y) < b.r+e.r){
+        e.hp -= b.damage;
+        bullets.splice(bi,1);
+        for(let p=0;p<5;p++) particles.push({x:e.x,y:e.y,vx:(Math.random()-.5)*4,vy:(Math.random()-.5)*4,life:20});
+        if(e.hp <= 0){
+          enemies.splice(ei,1);
+          player.kills++;
+          player.xp += e.boss ? 75 : 18;
+          sound(e.boss ? 70 : 95, .09, 'triangle', .08);
+          levelUp();
+        }
+        break;
+      }
+    }
+  }
+
+  particles.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.life--; });
+  particles = particles.filter(p=>p.life>0);
+
+  if(enemies.length === 0){
+    waveTimer += dt;
+    if(waveTimer > 75){
+      waveTimer = 0;
+      if(player.wave >= 5){ win(); return; }
+      player.wave++;
+      spawnWave();
+      if(musicOsc) musicOsc.frequency.value = 82 + player.wave*10;
+    }
+  }
+
+  dialogueTimer -= 16;
+  if(dialogueTimer <= 0) dialogue.style.display = 'none';
+
+  if(player.hp <= 0) gameOver();
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+
+  // Street grid
+  ctx.strokeStyle = 'rgba(130,130,120,.09)';
+  ctx.lineWidth = 1;
+  for(let x=0;x<W;x+=80){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for(let y=0;y<H;y+=80){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  // Buildings / city blocks
+  buildings.forEach(b => {
+    ctx.fillStyle = `rgba(25, 28, 25, ${b.a})`;
+    ctx.fillRect(b.x,b.y,b.w,b.h);
+    ctx.strokeStyle = 'rgba(90,80,70,.18)';
+    ctx.strokeRect(b.x,b.y,b.w,b.h);
+  });
+
+  // Fog / eerie vignette
+  const grad = ctx.createRadialGradient(player.x,player.y,60,player.x,player.y,Math.max(W,H)*.7);
+  grad.addColorStop(0,'rgba(0,0,0,0)');
+  grad.addColorStop(1,'rgba(0,0,0,.72)');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+
+  // Street lights for atmosphere
+  drawStreetLamp(95, 180, 95);
+  drawStreetLamp(W - 150, 260, 105);
+  drawStreetLamp(180, H - 120, 90);
+  drawStreetLamp(W - 240, H - 160, 110);
+
+  // Bullets with glow trails
+  bullets.forEach(b => {
+    const trail = ctx.createRadialGradient(b.x, b.y, 1, b.x, b.y, 18);
+    trail.addColorStop(0, 'rgba(215,193,130,.75)');
+    trail.addColorStop(1, 'rgba(215,193,130,0)');
+    ctx.fillStyle = trail;
+    ctx.beginPath(); ctx.arc(b.x,b.y,18,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#f1d98e';
+    ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fill();
+  });
+
+  // Enemy sprites
+  enemies.forEach(e => {
+    drawMobSprite(e);
+    ctx.fillStyle = '#1c1c1c'; ctx.fillRect(e.x-e.r, e.y-e.r-22, e.r*2, 5);
+    ctx.fillStyle = e.boss ? '#b0392f' : '#8d9b55'; ctx.fillRect(e.x-e.r, e.y-e.r-22, e.r*2*(e.hp/e.maxHp), 5);
+    if(e.boss){
+      ctx.fillStyle = '#d9c38d'; ctx.font = '13px Georgia'; ctx.textAlign='center'; ctx.fillText(e.name, e.x, e.y-e.r-28);
+    }
+  });
+
+  // Player sprite
+  const aim = Math.atan2(mouse.y-player.y, mouse.x-player.x);
+  drawAnthonySprite(player.x, player.y, aim);
+
+  // Reputation ring around Anthony
+  ctx.strokeStyle = '#7b241d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(player.x,player.y,player.r+8,0,Math.PI*2); ctx.stroke();
+
+  // Particles
+  ctx.fillStyle = 'rgba(160,45,35,.75)';
+  particles.forEach(p => { ctx.globalAlpha = p.life/20; ctx.fillRect(p.x,p.y,4,4); ctx.globalAlpha=1; });
+
+  hpFill.style.width = Math.max(0, player.hp/player.maxHp*100) + '%';
+  xpFill.style.width = Math.min(100, player.xp) + '%';
+  stats.innerHTML = `Wave: <strong>${player.wave}</strong> &nbsp; Level: <strong>${player.level}</strong><br>Weapon: <strong>${player.weapon}</strong><br>Kills: <strong>${player.kills}</strong>`;
+}
+
+function loop(now){
+  if(!running) return;
+  update(1, now || 0);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function gameOver(){
+  running=false;
+  document.getElementById('gameOverScreen').style.display='flex';
+}
+function win(){
+  running=false; gameWon=true;
+  document.getElementById('winScreen').style.display='flex';
+}
+</script>
+  <audio id="bgMusic" src="Midnight Council.mp3" loop></audio>
+</body>
+</html>
