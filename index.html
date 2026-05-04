@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MOB Boss vs. Zombie King (Arrow-Key RPG)</title>
+  <style>
+    :root{
+      /* Theme palette: reddish, brownish, greenish, grey */
+      --red:#b13a3a;
+      --brown:#6b4b2a;
+      --green:#3f6f4a;
+      --grey:#3a3f44;
+      --fog:#9aa3ad;
+      --ink:#141619;
+      --paper:#e6e1d6;
+    }
+    html,body{height:100%; margin:0; background:radial-gradient(ellipse at 50% 35%, #1c2025 0%, #0f1113 55%, #090a0b 100%); color:var(--paper); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;}
+    .wrap{display:grid; place-items:center; height:100%; padding:12px;}
+    .card{
+      width:min(920px, 96vw);
+      background:linear-gradient(180deg, rgba(58,63,68,.55), rgba(20,22,25,.85));
+      border:1px solid rgba(154,163,173,.25);
+      border-radius:18px;
+      box-shadow: 0 18px 60px rgba(0,0,0,.55);
+      overflow:hidden;
+    }
+    header{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding:10px 14px;
+      background:linear-gradient(90deg, rgba(177,58,58,.22), rgba(63,111,74,.15), rgba(58,63,68,.25));
+      border-bottom:1px solid rgba(154,163,173,.22);
+    }
+    header .title{font-weight:800; letter-spacing:.5px;}
+    header .meta{display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end;}
+    .pill{
+      font-size:12px; padding:6px 10px; border-radius:999px;
+      background:rgba(0,0,0,.25);
+      border:1px solid rgba(154,163,173,.22);
+      color:var(--paper);
+      user-select:none;
+    }
+    .pill b{color:#fff;}
+    .pill.red{border-color:rgba(177,58,58,.55);}
+    .pill.green{border-color:rgba(63,111,74,.55);}
+    .pill.brown{border-color:rgba(107,75,42,.55);}
+    .pill.grey{border-color:rgba(154,163,173,.35);}
+    #gameWrap{position:relative; background:linear-gradient(180deg, rgba(15,17,19,.85), rgba(9,10,11,.95));}
+    canvas{display:block; width:100%; height:auto; aspect-ratio: 16 / 9; background:
+      radial-gradient(ellipse at 50% 50%, rgba(63,111,74,.10), rgba(0,0,0,.0) 55%),
+      radial-gradient(ellipse at 20% 35%, rgba(177,58,58,.08), rgba(0,0,0,.0) 55%),
+      linear-gradient(180deg, rgba(107,75,42,.12), rgba(58,63,68,.06));
+    }
+    .overlay{
+      position:absolute; inset:0; pointer-events:none;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 35%, rgba(0,0,0,.35) 75%),
+        repeating-linear-gradient(0deg, rgba(0,0,0,.06), rgba(0,0,0,.06) 1px, rgba(0,0,0,0) 4px, rgba(0,0,0,0) 6px);
+      mix-blend-mode: multiply;
+    }
+    .hudHelp{
+      padding:10px 14px 14px;
+      border-top:1px solid rgba(154,163,173,.18);
+      display:flex; gap:10px; flex-wrap:wrap; align-items:flex-start; justify-content:space-between;
+      background:rgba(0,0,0,.18);
+    }
+    .help{
+      font-size:12px; line-height:1.45; opacity:.92; max-width: 580px;
+    }
+    .help kbd{
+      font-family: inherit; font-size: 11px;
+      padding:2px 6px; border-radius:6px;
+      border:1px solid rgba(154,163,173,.3);
+      background:rgba(0,0,0,.28);
+      color:#fff;
+    }
+    .btnRow{display:flex; gap:10px; align-items:center; pointer-events:auto;}
+    button{
+      font-family:inherit; font-weight:700; letter-spacing:.25px;
+      border-radius:12px; padding:10px 12px; cursor:pointer;
+      border:1px solid rgba(154,163,173,.25);
+      background:linear-gradient(180deg, rgba(177,58,58,.20), rgba(20,22,25,.65));
+      color:var(--paper);
+      box-shadow:0 10px 26px rgba(0,0,0,.35);
+    }
+    button:hover{filter:brightness(1.08);}
+    button:active{transform:translateY(1px);}
+    button.secondary{
+      background:linear-gradient(180deg, rgba(63,111,74,.18), rgba(20,22,25,.65));
+    }
+    button.tertiary{
+      background:linear-gradient(180deg, rgba(154,163,173,.16), rgba(20,22,25,.65));
+    }
+    .small{font-size:12px; opacity:.92;}
+    .right{ text-align:right; }
+    a { color: #d7d2c8; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <header>
+      <div class="title">MOB Boss vs. Zombie King</div>
+      <div class="meta">
+        <div class="pill red"><b>HP</b>: <span id="hp">100</span></div>
+        <div class="pill green"><b>Level</b>: <span id="lvl">1</span></div>
+        <div class="pill brown"><b>Weapon</b>: <span id="wpn">Pistol</span></div>
+        <div class="pill grey"><b>Score</b>: <span id="scr">0</span></div>
+      </div>
+    </header>
+
+    <div id="gameWrap">
+      <canvas id="c" width="960" height="540"></canvas>
+      <div class="overlay"></div>
+    </div>
+
+    <div class="hudHelp">
+      <div class="help">
+        <div><b>Story:</b> You’re the MOB boss. The <b>Zombie King</b> kidnapped your girlfriend. Clear waves, level up, and earn nastier weapons until the final showdown.</div>
+        <div style="margin-top:6px;">
+          <b>Controls:</b>
+          <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move · <kbd>Space</kbd> attack · <kbd>Shift</kbd> dash · <kbd>M</kbd> toggle eerie sound · <kbd>R</kbd> restart
+        </div>
+        <div style="margin-top:6px;" class="small">
+          Tip: Sound starts only after your first key press (browser policy). If it’s too loud/quiet, use your system volume.
+        </div>
+      </div>
+      <div class="btnRow right">
+        <button id="startBtn">Start / Resume</button>
+        <button id="pauseBtn" class="secondary">Pause</button>
+        <button id="muteBtn" class="tertiary">Sound: ON</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+
+  const ui = {
+    hp: document.getElementById('hp'),
+    lvl: document.getElementById('lvl'),
+    wpn: document.getElementById('wpn'),
+    scr: document.getElementById('scr'),
+    startBtn: document.getElementById('startBtn'),
+    pauseBtn: document.getElementById('pauseBtn'),
+    muteBtn: document.getElementById('muteBtn'),
+  };
+
+  // ----- Helpers -----
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const dist2 = (ax, ay, bx, by) => (ax-bx)*(ax-bx) + (ay-by)*(ay-by);
+  const rand = (a,b) => a + Math.random()*(b-a);
+  const pick = (arr) => arr[(Math.random()*arr.length)|0];
+
+  // ----- Eerie audio (WebAudio, no external files) -----
+  let audio = {
+    ctx: null,
+    master: null,
+    started: false,
+    muted: false,
+    tempoBpm: 82, // eerie tempo
+    nextTickTime: 0,
+    tickInterval: 0,
+    droneOscs: [],
+    lfo: null,
+    lfoGain: null
+  };
+
+  function initAudio(){
+    if(audio.ctx) return;
+    audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    audio.master = audio.ctx.createGain();
+    audio.master.gain.value = 0.22;
+    audio.master.connect(audio.ctx.destination);
+
+    // Drone: two detuned saws through a lowpass filter
+    const filter = audio.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 520;
+    filter.Q.value = 0.7;
+    filter.connect(audio.master);
+
+    const osc1 = audio.ctx.createOscillator();
+    const osc2 = audio.ctx.createOscillator();
+    osc1.type = 'sawtooth';
+    osc2.type = 'sawtooth';
+    osc1.frequency.value = 55;      // A1-ish
+    osc2.frequency.value = 55.7;    // detune
+    const g1 = audio.ctx.createGain();
+    g1.gain.value = 0.18;
+    osc1.connect(g1).connect(filter);
+    osc2.connect(g1);
+
+    // LFO to slowly "breathe" the drone volume
+    audio.lfo = audio.ctx.createOscillator();
+    audio.lfo.type = 'sine';
+    audio.lfo.frequency.value = 0.18;
+    audio.lfoGain = audio.ctx.createGain();
+    audio.lfoGain.gain.value = 0.08;
+    audio.lfo.connect(audio.lfoGain).connect(g1.gain);
+
+    osc1.start();
+    osc2.start();
+    audio.lfo.start();
+    audio.droneOscs = [osc1, osc2];
+    audio.started = true;
+
+    audio.tickInterval = 60 / audio.tempoBpm; // seconds per beat
+    audio.nextTickTime = audio.ctx.currentTime + 0.05;
+  }
+
+  function scheduleTick(){
+    if(!audio.ctx || audio.muted) return;
+    const t = audio.nextTickTime;
+
+    // Clicky "heartbeat" with two short sines
+    const mk = (freq, dt, dur, gain) => {
+      const o = audio.ctx.createOscillator();
+      const g = audio.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq, t + dt);
+      g.gain.setValueAtTime(0, t + dt);
+      g.gain.linearRampToValueAtTime(gain, t + dt + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dt + dur);
+      o.connect(g).connect(audio.master);
+      o.start(t + dt);
+      o.stop(t + dt + dur + 0.02);
+    };
+
+    mk(92, 0.00, 0.12, 0.10);
+    mk(62, 0.10, 0.18, 0.07);
+
+    audio.nextTickTime += audio.tickInterval;
+
+    // schedule ahead
+    while(audio.nextTickTime < audio.ctx.currentTime + 0.12){
+      audio.nextTickTime += audio.tickInterval;
+    }
+  }
+
+  function setMuted(m){
+    audio.muted = m;
+    ui.muteBtn.textContent = 'Sound: ' + (m ? 'OFF' : 'ON');
+    if(audio.master){
+      audio.master.gain.value = m ? 0.0 : 0.22;
+    }
+  }
+
+  // ----- Game State -----
+  const W = canvas.width, H = canvas.height;
+
+  const COLORS = {
+    bg1: '#141619',
+    bg2: '#3a3f44',
+    fog: '#9aa3ad',
+    red: '#b13a3a',
+    brown: '#6b4b2a',
+    green: '#3f6f4a',
+    bone: '#e6e1d6'
+  };
+
+  const weapons = [
+    { name:'Pistol',    rate: 0.35, speed: 480, dmg: 12, spread: 0.08, pellets: 1, range: 520, color: COLORS.red },
+    { name:'Shotgun',   rate: 0.70, speed: 430, dmg: 10, spread: 0.35, pellets: 5, range: 420, color: COLORS.brown },
+    { name:'SMG',       rate: 0.12, speed: 520, dmg: 7,  spread: 0.12, pellets: 1, range: 520, color: COLORS.green },
+    { name:'Rifle',     rate: 0.22, speed: 650, dmg: 16, spread: 0.05, pellets: 1, range: 680, color: COLORS.fog },
+    { name:'Tommy Gun', rate: 0.10, speed: 560, dmg: 9,  spread: 0.14, pellets: 1, range: 560, color: COLORS.red }
+  ];
+
+  const state = {
+    running: false,
+    paused: true,
+    level: 1,
+    score: 0,
+    waveCleared: false,
+    message: 'Press Start.',
+    messageTimer: 0,
+    difficulty: 1,
+    lastTime: performance.now(),
+    keys: new Set(),
+    bullets: [],
+    enemies: [],
+    pickups: [],
+    walls: [],
+    particles: [],
+    boss: null,
+    rescued: false,
+    gameOver: false,
+    vignette: 0
+  };
+
+  const player = {
+    x: W*0.18, y: H*0.5,
+    r: 14,
+    hp: 100, hpMax: 100,
+    speed: 220,
+    dash: 0,
+    dashCd: 0,
+    invuln: 0,
+    wpnIndex: 0,
+    shotCd: 0,
+    facing: 0, // radians
+  };
+
+  function resetGame(){
+    state.level = 1;
+    state.score = 0;
+    state.difficulty = 1;
+    state.bullets.length = 0;
+    state.enemies.length = 0;
+    state.pickups.length = 0;
+    state.walls.length = 0;
+    state.particles.length = 0;
+    state.boss = null;
+    state.rescued = false;
+    state.gameOver = false;
+    state.message = 'Level 1: The Graveyard Streets';
+    state.messageTimer = 2.4;
+    player.x = W*0.18; player.y = H*0.5;
+    player.hpMax = 100;
+    player.hp = 100;
+    player.speed = 220;
+    player.wpnIndex = 0;
+    player.shotCd = 0;
+    player.dash = 0;
+    player.dashCd = 0;
+    player.invuln = 0;
+    buildLevel();
+    spawnWave();
+    syncUI();
+  }
+
+  function syncUI(){
+    ui.hp.textContent = Math.max(0, Math.round(player.hp));
+    ui.lvl.textContent = state.level;
+    ui.wpn.textContent = weapons[player.wpnIndex].name;
+    ui.scr.textContent = state.score;
+  }
+
+  // ----- Levels / Progression -----
+  function buildLevel(){
+    state.walls.length = 0;
+    const pad = 36;
+    // boundary "walls"
+    state.walls.push({x:0,y:0,w:W,h:18});
+    state.walls.push({x:0,y:H-18,w:W,h:18});
+    state.walls.push({x:0,y:0,w:18,h:H});
+    state.walls.push({x:W-18,y:0,w:18,h:H});
+
+    // internal obstacles scale with level
+    const n = clamp(3 + state.level, 3, 10);
+    for(let i=0;i<n;i++){
+      const w = rand(55, 130);
+      const h = rand(40, 110);
+      const x = rand(pad, W-pad-w);
+      const y = rand(pad, H-pad-h);
+      // keep spawn area clearer
+      if(dist2(x+w/2,y+h/2, player.x, player.y) < 140*140) continue;
+      state.walls.push({x,y,w,h});
+    }
+
+    // At final level, build a "throne room" corridor
+    if(state.level >= 6){
+      state.walls.push({x:W*0.52, y:H*0.15, w:26, h:H*0.70});
+      state.walls.push({x:W*0.72, y:H*0.15, w:26, h:H*0.70});
+    }
+  }
+
+  function spawnWave(){
+    state.enemies.length = 0;
+    state.boss = null;
+
+    const base = 5 + state.level*2;
+    const count = clamp(Math.floor(base * (1 + state.difficulty*0.15)), 6, 28);
+
+    const types = [
+      {name:'Shambler', spd: 80,  hp: 24,  dmg: 8,  r: 16, color: COLORS.green},
+      {name:'Runner',   spd: 130, hp: 18,  dmg: 6,  r: 14, color: COLORS.red},
+      {name:'Brute',    spd: 70,  hp: 48,  dmg: 12, r: 20, color: COLORS.brown},
+    ];
+
+    // Regular waves (levels 1-5)
+    if(state.level < 6){
+      for(let i=0;i<count;i++){
+        const t = pick(types);
+        spawnEnemy(t, false);
+      }
+      maybeDropPickup();
+      state.message = `Level ${state.level}: Clear the wave.`;
+      state.messageTimer = 2.0;
+      return;
+    }
+
+    // Final: Zombie King boss + minions
+    const boss = {
+      kind:'boss',
+      name:'Zombie King',
+      x: W*0.82, y: H*0.50,
+      r: 34,
+      hpMax: 360 + state.level*40,
+      hp: 360 + state.level*40,
+      spd: 62,
+      dmg: 16,
+      color: COLORS.grey,
+      cd: 0,
+      phase: 1
+    };
+    state.boss = boss;
+
+    const minions = clamp(10 + state.level*2, 12, 26);
+    for(let i=0;i<minions;i++){
+      const t = pick(types);
+      spawnEnemy({...t, hp: t.hp + 6}, false);
+    }
+
+    // girlfriend marker
+    state.pickups.push({
+      kind:'girlfriend',
+      x: W*0.86, y: H*0.18,
+      r: 12,
+      pulse: 0
+    });
+
+    state.message = 'Final Level: Defeat the Zombie King and rescue her!';
+    state.messageTimer = 3.2;
+  }
+
+  function spawnEnemy(t, elite=false){
+    // spawn at edges
+    const side = (Math.random()*4)|0;
+    let x,y;
+    if(side===0){ x = rand(30, W-30); y = 26; }
+    if(side===1){ x = rand(30, W-30); y = H-26; }
+    if(side===2){ x = 26; y = rand(30, H-30); }
+    if(side===3){ x = W-26; y = rand(30, H-30); }
+
+    // avoid walls in immediate spawn
+    const e = {
+      kind:'zombie',
+      type: t.name,
+      x,y,
+      r: t.r,
+      hpMax: elite ? t.hp*1.7 : t.hp,
+      hp: elite ? t.hp*1.7 : t.hp,
+      spd: elite ? t.spd*1.12 : t.spd,
+      dmg: elite ? t.dmg*1.2 : t.dmg,
+      color: elite ? COLORS.fog : t.color,
+      hitFlash: 0
+    };
+    state.enemies.push(e);
+  }
+
+  function maybeDropPickup(){
+    // Weapon upgrades at certain levels
+    const upgradeAt = [2,3,4,5];
+    if(upgradeAt.includes(state.level)){
+      state.pickups.push({
+        kind:'weapon',
+        x: rand(W*0.35, W*0.85),
+        y: rand(H*0.18, H*0.82),
+        r: 12,
+        wpnIndex: clamp(player.wpnIndex+1, 0, weapons.length-1),
+        pulse: 0
+      });
+    }
+    // occasional medkit
+    if(Math.random() < 0.65){
+      state.pickups.push({
+        kind:'medkit',
+        x: rand(W*0.35, W*0.85),
+        y: rand(H*0.18, H*0.82),
+        r: 11,
+        pulse: 0
+      });
+    }
+  }
+
+  // ----- Collision -----
+  function circleRectCollide(cx,cy,cr, r){
+    const rx = clamp(cx, r.x, r.x+r.w);
+    const ry = clamp(cy, r.y, r.y+r.h);
+    const d = dist2(cx,cy,rx,ry);
+    return d < cr*cr;
+  }
+
+  function resolvePlayerWalls(nx, ny){
+    // push out of walls
+    let px = nx, py = ny;
+    for(const w of state.walls){
+      if(circleRectCollide(px,py,player.r,w)){
+        // simple resolve: push along smallest axis
+        const cx = clamp(px, w.x, w.x+w.w);
+        const cy = clamp(py, w.y, w.y+w.h);
+        let dx = px - cx, dy = py - cy;
+        const len = Math.hypot(dx,dy) || 1;
+        dx/=len; dy/=len;
+        px = cx + dx*(player.r+0.5);
+        py = cy + dy*(player.r+0.5);
+      }
+    }
+    return {x:px,y:py};
+  }
+
+  // ----- Shooting -----
+  function shoot(){
+    const w = weapons[player.wpnIndex];
+    if(player.shotCd > 0) return;
+    player.shotCd = w.rate;
+
+    // direction: towards facing, if no movement then shoot right
+    const baseAng = player.facing || 0;
+    for(let i=0;i<w.pellets;i++){
+      const ang = baseAng + rand(-w.spread, w.spread);
+      const vx = Math.cos(ang)*w.speed;
+      const vy = Math.sin(ang)*w.speed;
+      state.bullets.push({
+        x: player.x + Math.cos(ang)*(player.r+4),
+        y: player.y + Math.sin(ang)*(player.r+4),
+        vx, vy,
+        r: 4,
+        dmg: w.dmg,
+        life: w.range / w.speed,
+        color: w.color
+      });
+    }
+
+    // tiny muzzle flash particles
+    for(let i=0;i<4;i++){
+      state.particles.push({
+        x: player.x + Math.cos(baseAng)*(player.r+6),
+        y: player.y + Math.sin(baseAng)*(player.r+6),
+        vx: rand(-60,60), vy: rand(-60,60),
+        r: rand(2,4),
+        life: rand(0.12,0.22),
+        c: w.color
+      });
+    }
+  }
+
+  // ----- Damage / Effects -----
+  function hitEnemy(e, dmg){
+    e.hp -= dmg;
+    e.hitFlash = 0.10;
+    // blood-ish particles (theme red/brown)
+    const blood = pick([COLORS.red, COLORS.brown]);
+    for(let i=0;i<6;i++){
+      const a = rand(0, Math.PI*2);
+      const sp = rand(70, 190);
+      state.particles.push({
+        x: e.x, y: e.y,
+        vx: Math.cos(a)*sp, vy: Math.sin(a)*sp,
+        r: rand(2.5,4.5),
+        life: rand(0.25,0.5),
+        c: blood
+      });
+    }
+    if(e.hp <= 0){
+      state.score += (e.kind==='boss' ? 300 : 25);
+      // death burst
+      for(let i=0;i<14;i++){
+        const a = rand(0, Math.PI*2);
+        const sp = rand(90, 260);
+        state.particles.push({
+          x: e.x, y: e.y,
+          vx: Math.cos(a)*sp, vy: Math.sin(a)*sp,
+          r: rand(2,5),
+          life: rand(0.3,0.7),
+          c: pick([COLORS.green, COLORS.red, COLORS.brown, COLORS.fog])
+        });
+      }
+    }
+  }
+
+  function damagePlayer(amount){
+    if(player.invuln > 0) return;
+    player.hp -= amount;
+    player.invuln = 0.65;
+    state.vignette = 0.8;
+    if(player.hp <= 0){
+      player.hp = 0;
+      state.gameOver = true;
+      state.paused = true;
+      state.message = 'You fell. Press R to restart.';
+      state.messageTimer = 999;
+    }
+  }
+
+  // ----- Update Loop -----
+  function update(dt){
+    // audio tick scheduling
+    if(audio.started && !audio.muted && state.running && !state.paused){
+      // schedule ticks smoothly
+      while(audio.ctx.currentTime + 0.12 > audio.nextTickTime){
+        scheduleTick();
+      }
+    }
+
+    if(state.paused) return;
+
+    // timers
+    player.shotCd = Math.max(0, player.shotCd - dt);
+    player.dashCd = Math.max(0, player.dashCd - dt);
+    player.invuln = Math.max(0, player.invuln - dt);
+    state.messageTimer = Math.max(0, state.messageTimer - dt);
+    state.vignette = Math.max(0, state.vignette - dt*1.6);
+
+    // movement
+    let ax = 0, ay = 0;
+    if(state.keys.has('ArrowLeft')) ax -= 1;
+    if(state.keys.has('ArrowRight')) ax += 1;
+    if(state.keys.has('ArrowUp')) ay -= 1;
+    if(state.keys.has('ArrowDown')) ay += 1;
+
+    const moving = (ax || ay);
+    if(moving){
+      const len = Math.hypot(ax,ay) || 1;
+      ax/=len; ay/=len;
+      player.facing = Math.atan2(ay, ax);
+    }
+
+    // dash (short burst)
+    if(state.keys.has('Shift') && player.dashCd <= 0){
+      player.dash = 0.12;
+      player.dashCd = 0.85;
+    }
+    player.dash = Math.max(0, player.dash - dt);
+
+    const spd = player.speed * (player.dash>0 ? 2.6 : 1.0);
+    let nx = player.x + ax*spd*dt;
+    let ny = player.y + ay*spd*dt;
+    const resolved = resolvePlayerWalls(nx, ny);
+    player.x = resolved.x; player.y = resolved.y;
+
+    // attack (space)
+    if(state.keys.has(' ') || state.keys.has('Space')) shoot();
+
+    // pickups
+    for(const p of state.pickups){
+      p.pulse += dt*3.0;
+      if(dist2(player.x,player.y,p.x,p.y) < (player.r + p.r + 4)*(player.r + p.r + 4)){
+        if(p.kind === 'medkit'){
+          player.hp = Math.min(player.hpMax, player.hp + 32);
+          state.score += 10;
+          state.message = 'Medkit: +HP';
+          state.messageTimer = 1.0;
+          p._dead = true;
+        }else if(p.kind === 'weapon'){
+          player.wpnIndex = p.wpnIndex;
+          state.score += 30;
+          state.message = `Weapon upgraded: ${weapons[player.wpnIndex].name}`;
+          state.messageTimer = 1.4;
+          p._dead = true;
+        }else if(p.kind === 'girlfriend'){
+          // only possible after boss is dead
+          if(state.boss == null || state.boss.hp <= 0){
+            state.rescued = true;
+            state.message = 'You rescued her! You win. Press R to play again.';
+            state.messageTimer = 999;
+            state.paused = true;
+            p._dead = true;
+          }else{
+            state.message = 'She’s guarded by the Zombie King!';
+            state.messageTimer = 1.0;
+          }
+        }
+      }
+    }
+    state.pickups = state.pickups.filter(p => !p._dead);
+
+    // bullets
+    for(const b of state.bullets){
+      b.x += b.vx*dt;
+      b.y += b.vy*dt;
+      b.life -= dt;
+      // wall collision
+      for(const w of state.walls){
+        if(b.x > w.x && b.x < w.x+w.w && b.y > w.y && b.y < w.y+w.h){
+          b.life = -1;
+          break;
+        }
+      }
+      if(b.life <= 0) b._dead = true;
+    }
+
+    // enemies (zombies + boss)
+    const allEnemies = state.boss ? [...state.enemies, state.boss] : state.enemies;
+    for(const e of allEnemies){
+      if(e.hp <= 0) continue;
+
+      // boss behavior: spawn small "vomit" projectiles and call minions if low hp
+      if(e.kind === 'boss'){
+        e.cd = Math.max(0, e.cd - dt);
+        const hpPct = e.hp / e.hpMax;
+        if(hpPct < 0.55) e.phase = 2;
+        if(hpPct < 0.25) e.phase = 3;
+
+        // slow chase
+        let dx = player.x - e.x, dy = player.y - e.y;
+        const len = Math.hypot(dx,dy) || 1;
+        dx/=len; dy/=len;
+        e.x += dx*e.spd*dt;
+        e.y += dy*e.spd*dt;
+
+        // throne room boundaries via walls resolve (quick)
+        for(const w of state.walls){
+          if(circleRectCollide(e.x,e.y,e.r,w)){
+            // push out
+            const cx = clamp(e.x, w.x, w.x+w.w);
+            const cy = clamp(e.y, w.y, w.y+w.h);
+            let px = e.x - cx, py = e.y - cy;
+            const L = Math.hypot(px,py) || 1;
+            px/=L; py/=L;
+            e.x = cx + px*(e.r+0.8);
+            e.y = cy + py*(e.r+0.8);
+          }
+        }
+
+        // special attack: toxic bolts (greenish) on beats
+        if(e.cd <= 0){
+          e.cd = (e.phase===1 ? 1.35 : e.phase===2 ? 1.10 : 0.85);
+          const bolts = e.phase===1 ? 3 : e.phase===2 ? 5 : 7;
+          const base = Math.atan2(player.y-e.y, player.x-e.x);
+          for(let i=0;i<bolts;i++){
+            const ang = base + rand(-0.45,0.45);
+            const sp = 240 + e.phase*35;
+            state.bullets.push({
+              x: e.x + Math.cos(ang)*(e.r+6),
+              y: e.y + Math.sin(ang)*(e.r+6),
+              vx: Math.cos(ang)*sp,
+              vy: Math.sin(ang)*sp,
+              r: 5,
+              dmg: 10 + e.phase*2,
+              life: 1.6,
+              color: COLORS.green,
+              hostile: true
+            });
+          }
+          // call minions when phase 2/3
+          if(e.phase >= 2 && state.enemies.length < 18){
+            const t = pick([
+              {name:'Shambler', spd: 90, hp: 24, dmg: 8, r: 16, color: COLORS.green},
+              {name:'Runner', spd: 140, hp: 18, dmg: 6, r: 14, color: COLORS.red}
+            ]);
+            for(let k=0;k<2;k++) spawnEnemy(t, true);
+          }
+        }
+
+        // contact damage
+        if(dist2(player.x,player.y,e.x,e.y) < (player.r+e.r)*(player.r+e.r)){
+          damagePlayer(e.dmg * dt * 1.6);
+        }
+        continue;
+      }
+
+      // regular zombie behavior
+      let dx = player.x - e.x, dy = player.y - e.y;
+      const len = Math.hypot(dx,dy) || 1;
+      dx/=len; dy/=len;
+
+      e.x += dx*e.spd*dt;
+      e.y += dy*e.spd*dt;
+
+      // resolve walls
+      for(const w of state.walls){
+        if(circleRectCollide(e.x,e.y,e.r,w)){
+          const cx = clamp(e.x, w.x, w.x+w.w);
+          const cy = clamp(e.y, w.y, w.y+w.h);
+          let px = e.x - cx, py = e.y - cy;
+          const L = Math.hypot(px,py) || 1;
+          px/=L; py/=L;
+          e.x = cx + px*(e.r+0.6);
+          e.y = cy + py*(e.r+0.6);
+        }
+      }
+
+      // contact damage
+      if(dist2(player.x,player.y,e.x,e.y) < (player.r+e.r)*(player.r+e.r)){
+        damagePlayer(e.dmg * dt);
+      }
+
+      e.hitFlash = Math.max(0, e.hitFlash - dt);
+    }
+
+    // bullets vs enemies + player
+    for(const b of state.bullets){
+      if(b._dead) continue;
+
+      if(b.hostile){
+        if(dist2(player.x,player.y,b.x,b.y) < (player.r+b.r)*(player.r+b.r)){
+          b._dead = true;
+          damagePlayer(b.dmg);
+        }
+        continue;
+      }
+
+      // player bullets vs zombies
+      for(const e of allEnemies){
+        if(e.hp <= 0) continue;
+        if(dist2(e.x,e.y,b.x,b.y) < (e.r+b.r)*(e.r+b.r)){
+          b._dead = true;
+          hitEnemy(e, b.dmg);
+          break;
+        }
+      }
+    }
+
+    // cleanup dead bullets and enemies
+    state.bullets = state.bullets.filter(b => !b._dead && b.life > 0);
+
+    state.enemies = state.enemies.filter(e => e.hp > 0);
+
+    if(state.boss && state.boss.hp <= 0){
+      state.boss = null;
+      state.message = 'The Zombie King is down—run to her!';
+      state.messageTimer = 2.0;
+      state.score += 200;
+    }
+
+    // particles
+    for(const p of state.particles){
+      p.x += p.vx*dt;
+      p.y += p.vy*dt;
+      p.vx *= Math.pow(0.001, dt); // strong damp
+      p.vy *= Math.pow(0.001, dt);
+      p.life -= dt;
+      if(p.life <= 0) p._dead = true;
+    }
+    state.particles = state.particles.filter(p => !p._dead);
+
+    // wave cleared => next level
+    if(!state.gameOver && state.boss == null && state.enemies.length === 0 && !state.rescued){
+      // if final level, player must still rescue; otherwise auto advance
+      if(state.level < 6){
+        state.level += 1;
+        state.difficulty += 0.5;
+        // scale player a bit
+        player.hpMax += 6;
+        player.hp = Math.min(player.hpMax, player.hp + 10);
+        player.speed += 6;
+        buildLevel();
+        spawnWave();
+        syncUI();
+      }
+    }
+
+    syncUI();
+  }
+
+  // ----- Render -----
+  function draw(){
+    // background
+    ctx.clearRect(0,0,W,H);
+
+    // Floor tiles (grey/green/brown)
+    ctx.save();
+    for(let y=0; y<H; y+=24){
+      for(let x=0; x<W; x+=24){
+        const jitter = ((x+y)%48===0) ? 0.10 : 0.06;
+        ctx.globalAlpha = 0.22;
+        ctx.fillStyle = ((x/24 + y/24) % 2 === 0) ? COLORS.grey : COLORS.brown;
+        ctx.fillRect(x,y,24,24);
+        ctx.globalAlpha = jitter;
+        ctx.fillStyle = COLORS.green;
+        ctx.fillRect(x+rand(0,2), y+rand(0,2), rand(2,4), rand(2,4));
+      }
+    }
+    ctx.restore();
+
+    // fog
+    ctx.save();
+    ctx.globalAlpha = 0.10;
+    ctx.fillStyle = COLORS.fog;
+    for(let i=0;i<9;i++){
+      ctx.beginPath();
+      const fx = (i*120 + (performance.now()*0.02)%120) % (W+120) - 60;
+      const fy = 80 + i*40 + Math.sin((performance.now()*0.001) + i)*12;
+      ctx.ellipse(fx, fy, 140, 42, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // walls
+    ctx.save();
+    for(const w of state.walls){
+      ctx.fillStyle = 'rgba(0,0,0,.35)';
+      ctx.fillRect(w.x+3, w.y+3, w.w, w.h);
+      ctx.fillStyle = 'rgba(154,163,173,.16)';
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.strokeStyle = 'rgba(177,58,58,.16)';
+      ctx.strokeRect(w.x+0.5, w.y+0.5, w.w-1, w.h-1);
+    }
+    ctx.restore();
+
+    // pickups
+    for(const p of state.pickups){
+      const pulse = 1 + Math.sin(p.pulse)*0.15;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(pulse, pulse);
+      if(p.kind === 'medkit'){
+        ctx.fillStyle = 'rgba(230,225,214,.9)';
+        ctx.fillRect(-8,-8,16,16);
+        ctx.fillStyle = COLORS.red;
+        ctx.fillRect(-2,-6,4,12);
+        ctx.fillRect(-6,-2,12,4);
+      }else if(p.kind === 'weapon'){
+        ctx.fillStyle = COLORS.brown;
+        ctx.beginPath(); ctx.arc(0,0, p.r, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = COLORS.fog;
+        ctx.fillRect(-10,-2,20,4);
+        ctx.fillRect(2,-8,6,16);
+      }else if(p.kind === 'girlfriend'){
+        ctx.fillStyle = 'rgba(177,58,58,.85)';
+        ctx.beginPath(); ctx.arc(0,0, p.r, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = 'rgba(230,225,214,.92)';
+        ctx.beginPath();
+        ctx.arc(-4,-2,3,0,Math.PI*2); ctx.arc(4,-2,3,0,Math.PI*2);
+        ctx.fill();
+        ctx.fillRect(-6,4,12,3);
+      }
+      ctx.restore();
+    }
+
+    // bullets
+    for(const b of state.bullets){
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = b.color || COLORS.red;
+      ctx.beginPath();
+      ctx.arc(b.x,b.y,b.r,0,Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // enemies
+    const drawZombie = (e) => {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      // shadow
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.ellipse(0, e.r*0.75, e.r*0.9, e.r*0.45, 0, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha = 1.0;
+
+      const flash = e.hitFlash > 0 ? 0.45 : 0.0;
+      ctx.fillStyle = flash ? 'rgba(230,225,214,.95)' : e.color;
+      ctx.beginPath(); ctx.arc(0,0,e.r,0,Math.PI*2); ctx.fill();
+
+      // eyes
+      ctx.fillStyle = 'rgba(20,22,25,.9)';
+      ctx.beginPath(); ctx.arc(-5,-3,3,0,Math.PI*2); ctx.arc(5,-3,3,0,Math.PI*2); ctx.fill();
+
+      // mouth
+      ctx.strokeStyle = 'rgba(20,22,25,.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-6,5); ctx.lineTo(6,5); ctx.stroke();
+
+      // HP bar
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = 'rgba(0,0,0,.45)';
+      ctx.fillRect(-e.r, -e.r-12, e.r*2, 5);
+      ctx.fillStyle = COLORS.red;
+      ctx.fillRect(-e.r, -e.r-12, (e.hp/e.hpMax)*e.r*2, 5);
+
+      ctx.restore();
+    };
+
+    for(const e of state.enemies) drawZombie(e);
+
+    // boss
+    if(state.boss){
+      const e = state.boss;
+      ctx.save();
+      ctx.translate(e.x, e.y);
+
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.ellipse(0, e.r*0.85, e.r*1.0, e.r*0.55, 0, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha = 1.0;
+
+      // crown + body
+      ctx.fillStyle = 'rgba(154,163,173,.75)';
+      ctx.beginPath(); ctx.arc(0,0,e.r,0,Math.PI*2); ctx.fill();
+
+      // crown spikes (brownish)
+      ctx.fillStyle = COLORS.brown;
+      for(let i=0;i<7;i++){
+        const a = -Math.PI/2 + i*(Math.PI/6);
+        const x = Math.cos(a)*(e.r*0.65);
+        const y = Math.sin(a)*(e.r*0.65) - e.r*0.65;
+        ctx.beginPath();
+        ctx.moveTo(x,y);
+        ctx.lineTo(x+8, y+18);
+        ctx.lineTo(x-8, y+18);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // eyes
+      ctx.fillStyle = 'rgba(20,22,25,.92)';
+      ctx.beginPath(); ctx.arc(-10,-4,5,0,Math.PI*2); ctx.arc(10,-4,5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = COLORS.green;
+      ctx.beginPath(); ctx.arc(-10,-4,2.3,0,Math.PI*2); ctx.arc(10,-4,2.3,0,Math.PI*2); ctx.fill();
+
+      // mouth
+      ctx.strokeStyle = 'rgba(20,22,25,.92)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-12,10); ctx.lineTo(12,10); ctx.stroke();
+
+      // Boss HP bar big
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = 'rgba(0,0,0,.55)';
+      ctx.fillRect(-W*0.30, -H*0.43, W*0.60, 10);
+      ctx.fillStyle = COLORS.red;
+      ctx.fillRect(-W*0.30, -H*0.43, (e.hp/e.hpMax)*W*0.60, 10);
+      ctx.globalAlpha = 1.0;
+
+      // label
+      ctx.fillStyle = 'rgba(230,225,214,.95)';
+      ctx.font = '14px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ZOMBIE KING', 0, -H*0.43 - 6);
+
+      ctx.restore();
+    }
+
+    // player
+    ctx.save();
+    ctx.translate(player.x, player.y);
+
+    // shadow
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.ellipse(0, player.r*0.78, player.r*0.9, player.r*0.5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha = 1.0;
+
+    // mob boss body (grey suit + red tie)
+    ctx.fillStyle = 'rgba(154,163,173,.75)';
+    ctx.beginPath(); ctx.arc(0,0,player.r,0,Math.PI*2); ctx.fill();
+    // tie
+    ctx.fillStyle = COLORS.red;
+    ctx.fillRect(-2, 2, 4, 10);
+    // hat brim
+    ctx.fillStyle = 'rgba(20,22,25,.75)';
+    ctx.fillRect(-14, -14, 28, 5);
+    // hat top
+    ctx.fillRect(-10, -26, 20, 12);
+
+    // gun direction indicator
+    ctx.rotate(player.facing);
+    ctx.fillStyle = weapons[player.wpnIndex].color;
+    ctx.fillRect(player.r-2, -3, 16, 6);
+
+    // invuln ring
+    if(player.invuln > 0){
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = COLORS.fog;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0,0,player.r+4,0,Math.PI*2); ctx.stroke();
+      ctx.globalAlpha = 1.0;
+    }
+
+    ctx.restore();
+
+    // particles
+    for(const p of state.particles){
+      ctx.save();
+      ctx.globalAlpha = clamp(p.life*2.2, 0, 1);
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+
+    // message / overlays
+    if(state.messageTimer > 0){
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = 'rgba(0,0,0,.55)';
+      ctx.fillRect(W*0.16, H*0.06, W*0.68, 42);
+      ctx.strokeStyle = 'rgba(154,163,173,.25)';
+      ctx.strokeRect(W*0.16+0.5, H*0.06+0.5, W*0.68-1, 41);
+      ctx.fillStyle = 'rgba(230,225,214,.95)';
+      ctx.font = '16px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.message, W*0.50, H*0.06 + 27);
+      ctx.restore();
+    }
+
+    // Vignette damage pulse
+    if(state.vignette > 0){
+      ctx.save();
+      ctx.globalAlpha = clamp(state.vignette, 0, 0.6);
+      ctx.fillStyle = COLORS.red;
+      ctx.fillRect(0,0,W,H);
+      ctx.restore();
+    }
+
+    // Pause screen
+    if(state.paused && !state.rescued && !state.gameOver){
+      ctx.save();
+      ctx.globalAlpha = 0.86;
+      ctx.fillStyle = 'rgba(0,0,0,.55)';
+      ctx.fillRect(W*0.22, H*0.36, W*0.56, 120);
+      ctx.strokeStyle = 'rgba(154,163,173,.25)';
+      ctx.strokeRect(W*0.22+0.5, H*0.36+0.5, W*0.56-1, 119);
+      ctx.fillStyle = 'rgba(230,225,214,.95)';
+      ctx.font = '18px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Paused', W*0.50, H*0.36 + 36);
+      ctx.font = '13px ui-monospace, monospace';
+      ctx.fillText('Press Start/Resume or hit any arrow key.', W*0.50, H*0.36 + 66);
+      ctx.fillText('Goal: Clear waves → Upgrade weapons → Defeat Zombie King → Rescue her.', W*0.50, H*0.36 + 92);
+      ctx.restore();
+    }
+
+    if(state.gameOver){
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = 'rgba(0,0,0,.70)';
+      ctx.fillRect(W*0.18, H*0.32, W*0.64, 150);
+      ctx.strokeStyle = 'rgba(177,58,58,.35)';
+      ctx.strokeRect(W*0.18+0.5, H*0.32+0.5, W*0.64-1, 149);
+      ctx.fillStyle = 'rgba(230,225,214,.95)';
+      ctx.font = '22px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('GAME OVER', W*0.50, H*0.32 + 48);
+      ctx.font = '14px ui-monospace, monospace';
+      ctx.fillText('Press R to restart.', W*0.50, H*0.32 + 78);
+      ctx.fillText('Your score: ' + state.score, W*0.50, H*0.32 + 106);
+      ctx.restore();
+    }
+
+    if(state.rescued){
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = 'rgba(0,0,0,.65)';
+      ctx.fillRect(W*0.16, H*0.30, W*0.68, 170);
+      ctx.strokeStyle = 'rgba(63,111,74,.35)';
+      ctx.strokeRect(W*0.16+0.5, H*0.30+0.5, W*0.68-1, 169);
+      ctx.fillStyle = 'rgba(230,225,214,.95)';
+      ctx.font = '22px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('YOU SAVED HER', W*0.50, H*0.30 + 52);
+      ctx.font = '14px ui-monospace, monospace';
+      ctx.fillText('The MOB boss walks into the fog… together.', W*0.50, H*0.30 + 84);
+      ctx.fillText('Press R to play again. Score: ' + state.score, W*0.50, H*0.30 + 116);
+      ctx.restore();
+    }
+  }
+
+  // ----- Main Loop -----
+  function loop(now){
+    const dt = clamp((now - state.lastTime)/1000, 0, 0.05);
+    state.lastTime = now;
+
+    if(state.running) update(dt);
+    draw();
+
+    requestAnimationFrame(loop);
+  }
+
+  // ----- Input -----
+  function onFirstInteraction(){
+    // start audio
+    initAudio();
+    if(audio.ctx && audio.ctx.state === 'suspended'){
+      audio.ctx.resume();
+    }
+    // resume game
+    if(state.running && state.paused && !state.gameOver && !state.rescued){
+      state.paused = false;
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    // prevent page scrolling
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+
+    // first interaction for audio policies
+    if(!audio.started) onFirstInteraction();
+
+    // handle keys
+    if(e.key === 'r' || e.key === 'R'){
+      resetGame();
+      state.running = true;
+      state.paused = false;
+      return;
+    }
+    if(e.key === 'm' || e.key === 'M'){
+      setMuted(!audio.muted);
+      return;
+    }
+    if(e.key === 'Shift'){
+      state.keys.add('Shift');
+      return;
+    }
+    state.keys.add(e.key);
+  }, {passive:false});
+
+  window.addEventListener('keyup', (e) => {
+    if(e.key === 'Shift') state.keys.delete('Shift');
+    state.keys.delete(e.key);
+  });
+
+  // ----- Buttons -----
+  ui.startBtn.addEventListener('click', () => {
+    if(!audio.started) onFirstInteraction();
+    state.running = true;
+    state.paused = false;
+  });
+
+  ui.pauseBtn.addEventListener('click', () => {
+    state.paused = !state.paused;
+  });
+
+  ui.muteBtn.addEventListener('click', () => {
+    if(!audio.started) onFirstInteraction();
+    setMuted(!audio.muted);
+  });
+
+  // ----- Start -----
+  resetGame();
+  state.running = true;
+  state.paused = true;
+  requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
